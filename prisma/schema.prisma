@@ -181,16 +181,16 @@ model CustomerPrescription {
   patientName String    @map("patient_name") @db.VarChar(80)
   rDistSph    Decimal?  @map("r_dist_sph") @db.Decimal(4, 2)
   rDistCyl    Decimal?  @map("r_dist_cyl") @db.Decimal(4, 2)
-  rDistAxis   Int? @map("r_dist_axis") @db.SmallInt
+  rDistAxis   Decimal? @map("r_dist_axis") @db.Decimal(5, 2)
   rNearSph    Decimal?  @map("r_near_sph") @db.Decimal(4, 2)
   rNearCyl    Decimal?  @map("r_near_cyl") @db.Decimal(4, 2)
-  rNearAxis   Int? @map("r_near_axis") @db.SmallInt
+  rNearAxis   Decimal? @map("r_near_axis") @db.Decimal(5, 2)
   lDistSph    Decimal?  @map("l_dist_sph") @db.Decimal(4, 2)
   lDistCyl    Decimal?  @map("l_dist_cyl") @db.Decimal(4, 2)
-  lDistAxis   Int? @map("l_dist_axis") @db.SmallInt
+  lDistAxis   Decimal? @map("l_dist_axis") @db.Decimal(5, 2)
   lNearSph    Decimal?  @map("l_near_sph") @db.Decimal(4, 2)
   lNearCyl    Decimal?  @map("l_near_cyl") @db.Decimal(4, 2)
-  lNearAxis   Int? @map("l_near_axis") @db.SmallInt
+  lNearAxis   Decimal? @map("l_near_axis") @db.Decimal(5, 2)
   recordedOn  DateTime  @map("recorded_on") @db.Date
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -248,3 +248,4 @@ model IdempotencyKey {
   @@index([createdAt], map: "idempotency_created_at_idx")
   @@map("idempotency_keys")
 }
+

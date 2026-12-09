@@ -2,21 +2,21 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export function prescriptionHasValues(value: {
-  rDistSph: Prisma.Decimal | null; rDistCyl: Prisma.Decimal | null; rDistAxis: number | null;
-  rNearSph: Prisma.Decimal | null; rNearCyl: Prisma.Decimal | null; rNearAxis: number | null;
-  lDistSph: Prisma.Decimal | null; lDistCyl: Prisma.Decimal | null; lDistAxis: number | null;
-  lNearSph: Prisma.Decimal | null; lNearCyl: Prisma.Decimal | null; lNearAxis: number | null;
+  rDistSph: Prisma.Decimal | null; rDistCyl: Prisma.Decimal | null; rDistAxis: Prisma.Decimal | null;
+  rNearSph: Prisma.Decimal | null; rNearCyl: Prisma.Decimal | null; rNearAxis: Prisma.Decimal | null;
+  lDistSph: Prisma.Decimal | null; lDistCyl: Prisma.Decimal | null; lDistAxis: Prisma.Decimal | null;
+  lNearSph: Prisma.Decimal | null; lNearCyl: Prisma.Decimal | null; lNearAxis: Prisma.Decimal | null;
 }) {
   return Object.values(value).some((field) => field !== null);
 }
 
 export function prescriptionDto(p: {
-  id: string; patientName: string; recordedOn: Date; rDistSph: Prisma.Decimal | null; rDistCyl: Prisma.Decimal | null; rDistAxis: number | null;
-  rNearSph: Prisma.Decimal | null; rNearCyl: Prisma.Decimal | null; rNearAxis: number | null; lDistSph: Prisma.Decimal | null; lDistCyl: Prisma.Decimal | null;
-  lDistAxis: number | null; lNearSph: Prisma.Decimal | null; lNearCyl: Prisma.Decimal | null; lNearAxis: number | null;
+  id: string; patientName: string; recordedOn: Date; rDistSph: Prisma.Decimal | null; rDistCyl: Prisma.Decimal | null; rDistAxis: Prisma.Decimal | null;
+  rNearSph: Prisma.Decimal | null; rNearCyl: Prisma.Decimal | null; rNearAxis: Prisma.Decimal | null; lDistSph: Prisma.Decimal | null; lDistCyl: Prisma.Decimal | null;
+  lDistAxis: Prisma.Decimal | null; lNearSph: Prisma.Decimal | null; lNearCyl: Prisma.Decimal | null; lNearAxis: Prisma.Decimal | null;
 }) {
   const number = (value: Prisma.Decimal | null) => value?.toFixed(2) ?? null;
-  const axis = (value: number | null) => value ?? null;
+  const axis = (value: Prisma.Decimal | null) => value?.toNumber() ?? null;
   return {
     id: p.id, patient_name: p.patientName, recorded_on: dateOnly(p.recordedOn),
     right: { distance: { sph: number(p.rDistSph), cyl: number(p.rDistCyl), axis: axis(p.rDistAxis) }, near: { sph: number(p.rNearSph), cyl: number(p.rNearCyl), axis: axis(p.rNearAxis) } },
@@ -50,4 +50,5 @@ export async function customerTotals(customerId: string) {
   ]);
   return { bill_count: billCount, last_visit: latestBill ? dateOnly(latestBill.orderDate) : null, total_spent: (activeTotal._sum.totalAmount ?? new Prisma.Decimal(0)).toFixed(2) };
 }
+
 
