@@ -49,7 +49,7 @@ export function billDto(bill: FullBill) {
       right: { distance: { sph: value(prescription.rDistSph), cyl: value(prescription.rDistCyl), axis: axis(prescription.rDistAxis) }, near: { sph: value(prescription.rNearSph), cyl: value(prescription.rNearCyl), axis: axis(prescription.rNearAxis) } },
       left: { distance: { sph: value(prescription.lDistSph), cyl: value(prescription.lDistCyl), axis: axis(prescription.lDistAxis) }, near: { sph: value(prescription.lNearSph), cyl: value(prescription.lNearCyl), axis: axis(prescription.lNearAxis) } },
     } : null,
-    payments: bill.payments.map((payment) => ({ id: payment.id, amount: payment.amount.toFixed(2), kind: payment.kind, method: payment.method, paid_at: payment.paidAt.toISOString(), voided_at: payment.voidedAt?.toISOString() ?? null })),
+    payments: bill.payments.map((payment) => ({ id: payment.id, amount: payment.amount.toFixed(2), kind: payment.kind, method: payment.method, paid_at: payment.paidAt.toISOString(), voided_at: payment.voidedAt?.toISOString() ?? null, void_reason: payment.voidReason })),
     total: bill.totalAmount.toFixed(2), paid: paid.toFixed(2), balance: bill.totalAmount.minus(paid).toFixed(2),
     shop_snapshot: bill.shopSnapshot, created_at: bill.createdAt.toISOString(),
   };
@@ -120,4 +120,3 @@ export async function createBill(userId: string, role: "OWNER" | "STAFF", input:
     return { bill: dto, replay: false };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15000 });
 }
-
