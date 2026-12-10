@@ -45,3 +45,8 @@ export function validationDetails(issues: Array<{ path: PropertyKey[]; message: 
   for (const issue of issues) fields[issue.path.map(String).join(".")] = issue.message;
   return { fields };
 }
+export function jsonListData<T>(requestId: string, data: T, meta: { page: number; page_size: number; total_count: number }) {
+  const response = NextResponse.json({ data, meta });
+  response.headers.set("X-Request-Id", requestId);
+  return response;
+}
