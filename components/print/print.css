@@ -1,0 +1,212 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+.print-route {
+  min-height: 100vh;
+  background: #fff;
+  color: #000;
+}
+
+.print-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  padding: 5mm 17mm 7mm;
+  background: #fff;
+  color: #000;
+  font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  font-size: 9.5pt;
+  font-weight: 400;
+  line-height: 11.5pt;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.prescription-copy {
+  box-sizing: border-box;
+  width: 158mm;
+  height: 72mm;
+  margin-inline: auto;
+  border: 0.75pt solid #000;
+  padding: 1.2mm 2mm 1mm;
+  overflow: hidden;
+}
+
+.prescription-heading {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 7mm 5mm;
+  align-items: center;
+  border-bottom: 0.75pt solid #000;
+}
+
+.prescription-number { grid-column: 1; grid-row: 1 / span 2; }
+.prescription-number strong { margin-left: 2mm; font-size: 14pt; }
+.shop-title { grid-column: 2; grid-row: 1 / span 2; text-align: center; font-size: 13pt; }
+.prescription-phone { grid-column: 3; grid-row: 1; text-align: right; }
+.prescription-date { grid-column: 3; grid-row: 2; text-align: right; }
+
+.rx-grid {
+  display: grid;
+  grid-template-columns: 9mm repeat(6, 1fr);
+  grid-template-rows: 6mm 5mm 13mm 13mm;
+  border-bottom: 0.75pt solid #000;
+}
+
+.rx-eye-heading,
+.rx-column-heading,
+.rx-row-heading,
+.rx-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 0.5pt solid #000;
+  border-bottom: 0.5pt solid #000;
+  text-align: center;
+}
+
+.rx-eye-heading { font-weight: 700; }
+.rx-column-heading { font-weight: 500; }
+.rx-row-heading { writing-mode: vertical-rl; transform: rotate(180deg); }
+.rx-empty { border-right: 0; }
+.rx-cell:nth-child(7n) { border-right: 0; }
+
+.prescription-customer {
+  display: grid;
+  grid-template-columns: 1fr 37mm;
+  align-items: center;
+  height: 6mm;
+  align-items: center;
+  border-bottom: 0.5pt solid #000;
+  overflow-wrap: anywhere;
+}
+
+.prescription-customer > span:first-child { border-right: 0.5pt solid #000; }
+.prescription-lenses { display: grid; grid-template-columns: 21mm 1fr; align-items: center; min-height: 7mm; }
+.lens-options { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1mm; white-space: normal; min-width: 0; }
+.lens-option { display: inline-block; }
+.lens-option-selected { border: 0.75pt solid #000; border-radius: 50%; padding: 0.3mm 1mm; }
+.lens-description { min-width: 0; margin-left: 1mm; white-space: normal; overflow-wrap: anywhere; }
+.print-sheet-long-top .prescription-copy { height: 87mm; }
+.print-sheet-long-top .prescription-customer { box-sizing: border-box; grid-template-columns: 1fr 60mm; height: 19mm; align-items: start; padding-top: 1mm; }
+.print-sheet-long-top .prescription-lenses { min-height: 16mm; align-items: start; }
+
+.cut-line {
+  width: 176mm;
+  height: 0;
+  margin: 11.5mm auto 10mm;
+  border-bottom: 1pt dotted #000;
+}
+
+.customer-copy { width: 176mm; height: 188mm; margin-inline: auto; }
+.receipt-heading {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: 1fr 53mm;
+  grid-template-rows: 13mm 11mm 11mm 10mm 9mm;
+  height: 54mm;
+  align-items: center;
+}
+
+.receipt-shop { grid-column: 1; grid-row: 1 / span 2; align-self: start; min-width: 0; overflow-wrap: anywhere; }
+.receipt-shop h1 { margin: 0; font-size: 16pt; font-weight: 700; line-height: 18pt; overflow-wrap: anywhere; }
+.receipt-shop p { margin: 1mm 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.receipt-contacts { grid-column: 2; grid-row: 1 / span 2; justify-self: end; text-align: right; }
+.receipt-contacts p { margin: 0; }
+.receipt-number-date { grid-column: 1 / span 2; grid-row: 3; display: flex; justify-content: space-between; border-bottom: 0.75pt solid #000; }
+.receipt-number-date strong { font-size: 12pt; }
+.receipt-customer { grid-column: 1 / span 2; grid-row: 4; border-bottom: 0.75pt solid #000; overflow-wrap: anywhere; }
+.receipt-mobile { grid-column: 1 / span 2; grid-row: 5; border-bottom: 0.75pt solid #000; overflow-wrap: anywhere; }
+
+.receipt-items {
+  display: grid;
+  grid-template-columns: 1fr 37mm;
+  grid-template-rows: 9mm 47mm 8mm 8mm 8mm;
+  box-sizing: border-box;
+  width: 176mm;
+  height: 80mm;
+  border: 0.8pt solid #000;
+}
+
+.receipt-items-heading,
+.receipt-items-body,
+.receipt-total-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / span 2; }
+.receipt-items-heading,
+.receipt-items-body { grid-template-rows: subgrid; }
+.receipt-items-header-row,
+.receipt-items-content-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / span 2; min-width: 0; }
+.receipt-items-heading { border-bottom: 0.8pt solid #000; text-align: center; align-items: center; }
+.receipt-items-heading span:first-child { letter-spacing: 1.4pt; }
+.receipt-items-heading span:last-child,
+.receipt-amount-space,
+.receipt-total-row strong { border-left: 0.8pt solid #000; }
+.receipt-items-body { border-bottom: 0.8pt solid #000; }
+.receipt-item-labels { padding: 4mm 3mm; }
+.receipt-item { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; min-height: 11mm; font-size: 11pt; font-weight: 700; overflow-wrap: anywhere; }
+.receipt-bullet { width: 3mm; height: 3mm; margin-right: 2mm; border-radius: 50%; background: #000; flex: 0 0 auto; }
+.receipt-total-row { border-bottom: 0.8pt solid #000; text-align: right; align-items: center; }
+.receipt-total-row:last-child { border-bottom: 0; }
+.receipt-total-row span { padding-right: 3mm; }
+.receipt-total-row strong { box-sizing: border-box; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; padding-right: 2mm; font-weight: 500; }
+
+.receipt-footer { position: relative; box-sizing: border-box; min-height: 49mm; padding-top: 3mm; padding-right: 2mm; }
+.receipt-footer-note { margin: 0 0 1mm; font-weight: 700; overflow-wrap: anywhere; }
+.receipt-term { margin: 0; line-height: 11.5pt; overflow-wrap: anywhere; }
+.print-sheet-long-footer .receipt-term { line-height: 11pt; }
+.receipt-signature { position: absolute; right: 0; bottom: 1mm; font-size: 11pt; }
+.print-sheet-long-footer .customer-copy { height: 190mm; }
+.print-sheet-long-footer .receipt-footer { display: flex; flex-direction: column; min-height: 56mm; }
+.print-sheet-long-footer .receipt-signature { position: static; align-self: flex-end; margin-top: auto; }
+.cut-line-long-top { margin-top: 3.5mm; margin-bottom: 3mm; }
+.cancelled-overlay { position: absolute; top: 125mm; left: 28mm; width: 154mm; transform: rotate(-24deg); border: 2pt solid #000; padding: 4mm; text-align: center; font-size: 34pt; font-weight: 700; letter-spacing: 5pt; }
+
+.print-preview-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+@media print {
+  html, body { width: 210mm; height: 297mm; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .print-route { width: 210mm; height: 297mm; min-height: 297mm; margin: 0; padding: 0; }
+  .print-sheet { margin: 0; transform: none !important; }
+  .no-print { display: none !important; }
+}
