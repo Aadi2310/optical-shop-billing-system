@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 
 export function newRequestId() {
   return `req_${randomUUID()}`;
@@ -12,6 +13,7 @@ export function jsonError(
   status: number,
   details?: Record<string, unknown>,
 ) {
+  if (status >= 500) logger.error({ request_id: requestId, code, status }, "request failed");
   const response = NextResponse.json(
     { error: { code, message, ...(details ? { details } : {}), request_id: requestId } },
     { status },
@@ -44,9 +46,4 @@ export function validationDetails(issues: Array<{ path: PropertyKey[]; message: 
   const fields: Record<string, string> = {};
   for (const issue of issues) fields[issue.path.map(String).join(".")] = issue.message;
   return { fields };
-}
-export function jsonListData<T>(requestId: string, data: T, meta: { page: number; page_size: number; total_count: number }) {
-  const response = NextResponse.json({ data, meta });
-  response.headers.set("X-Request-Id", requestId);
-  return response;
 }

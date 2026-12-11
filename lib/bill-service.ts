@@ -18,11 +18,11 @@ export async function getBill(id: string) {
 }
 
 function dateFromInput(date: string) { return new Date(`${date}T00:00:00.000Z`); }
-function isPrescriptionPresent(value: PrescriptionInput | null) {
+export function isPrescriptionPresent(value: PrescriptionInput | null) {
   if (!value) return false;
   return [value.right.distance, value.right.near, value.left.distance, value.left.near].some((row) => row.sph !== null || row.cyl !== null || row.axis !== null);
 }
-function prescriptionFields(value: PrescriptionInput) {
+export function prescriptionFields(value: PrescriptionInput) {
   const num = (field: string | null) => field === null ? null : new Prisma.Decimal(field);
   const axis = (field: number | null) => field === null ? null : new Prisma.Decimal(field);
   return {
@@ -40,6 +40,7 @@ export function billDto(bill: FullBill) {
   const axis = (number: Prisma.Decimal | null) => number?.toNumber() ?? null;
   return {
     id: bill.id, bill_number: bill.billNumber, status: bill.status, revision: bill.revision,
+    cancelled_at: bill.cancelledAt?.toISOString() ?? null, cancel_reason: bill.cancelReason,
     customer: { id: bill.customerId, name: bill.customerName, mobile: bill.customerMobile.trim() },
     salutation: bill.salutation, order_date: bill.orderDate.toISOString().slice(0, 10), frame_model: bill.frameModel,
     lens_type: bill.lensTypeCode ? { code: bill.lensTypeCode, label: bill.lensTypeLabel } : null,

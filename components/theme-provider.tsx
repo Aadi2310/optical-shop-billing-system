@@ -2,9 +2,9 @@
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
-export function ThemeProvider({ children }: Readonly<{ children: React.ReactNode }>) {
+export function ThemeProvider({ children, nonce }: Readonly<{ children: React.ReactNode; nonce?: string }>) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem={false} nonce={nonce}>
       {children}
     </NextThemesProvider>
   );

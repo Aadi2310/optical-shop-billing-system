@@ -49,6 +49,10 @@ export default function NewBillPage() {
   const [lookupState, setLookupState] = useState<"idle" | "loading" | "not-found" | "error">("idle");
   const [prefillDate, setPrefillDate] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [reauthError, setReauthError] = useState<string | null>(null);
   const prefilled = useRef(false);
 
   const settingsQuery = useQuery({ queryKey: ["shop-settings"], queryFn: async () => { const response = await fetch("/api/v1/settings/shop", { cache: "no-store" }); const body = await response.json(); if (!response.ok) throw new Error(body.error?.message ?? "Could not load lens options."); return body.data as SettingsDto; } });
@@ -123,12 +127,29 @@ export default function NewBillPage() {
       if (!response.ok) {
         const fields = body.error?.details?.fields as Record<string, string> | undefined;
         if (fields) for (const [path, message] of Object.entries(fields)) setError(path as FieldPath<FormInput>, { type: "server", message });
-        throw new Error(body.error?.message ?? "The bill could not be saved.");
+        throw Object.assign(new Error(body.error?.message ?? "The bill could not be saved."), { code: body.error?.code });
       }
       return body.data as { id: string; bill_number: string; total: string; paid: string; balance: string };
     },
     onSuccess: (data) => router.push(`/bills/${data.id}`),
+    onError: (error) => { if ((error as Error & { code?: string }).code === "UNAUTHENTICATED") setReauthOpen(true); },
   });
+
+  async function reauthenticateAndRetry(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setReauthError(null);
+    try {
+      const response = await fetch("/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "optical-web" }, body: JSON.stringify({ email: loginEmail, password: loginPassword }) });
+      const body = await response.json();
+      if (!response.ok) { setReauthError(body.error?.message ?? "Sign in failed."); return; }
+      const pendingValues = mutation.variables;
+      if (pendingValues) mutation.mutate(pendingValues);
+      setReauthOpen(false);
+      setLoginPassword("");
+    } catch {
+      setReauthError("Unable to reach the server. Your bill details are still here.");
+    }
+  }
 
   function useExistingName() { if (lookup) setValue("customer_name", lookup.name, { shouldDirty: true, shouldValidate: true }); }
   function guardNavigation(event: React.MouseEvent<HTMLAnchorElement>) { if (isDirty && !window.confirm("Discard the unsaved bill details?")) event.preventDefault(); }
@@ -163,6 +184,7 @@ export default function NewBillPage() {
       <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-2"><section className="space-y-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10"><h2 className="font-semibold">Summary</h2><SummaryRow label="Frame" value={formatMoney(frame)} /><SummaryRow label="Glass/CR.SV/BF(EX-KT-D)" value={formatMoney(glass)} /><SummaryRow label="Others" value={formatMoney(others)} /><div className="border-t pt-4"><SummaryRow label="Total" value={formatMoney(total)} prominent /></div><SummaryRow label="Advance" value={formatMoney(advance)} /><SummaryRow label="Balance" value={formatMoney(balance)} prominent /><div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-1" role="img" aria-label={`Advance is ${Math.round(advancePercent)} percent of total`}>{Array.from({length:24},(_,index)=><span key={index} className={`h-2 rounded-sm ${index < Math.round(advancePercent/100*24) ? "bg-primary" : "bg-muted"}`} />)}</div><p className="text-xs text-muted-foreground">Advance paid: {Math.round(advancePercent)}%</p><button type="submit" disabled={isSubmitting || mutation.isPending || settingsQuery.isLoading || settingsQuery.isError} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{mutation.isPending ? <><LoaderCircleIcon className="size-4 animate-spin" />Saving bill…</> : <><SaveIcon className="size-4" />Save bill</>}</button>{mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}<p className="text-xs text-muted-foreground">The bill number is assigned after the server saves it.</p></section></aside>
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t bg-background p-3 lg:hidden"><span className="text-sm">Balance <strong className="ml-1">{formatMoney(balance)}</strong></span><button type="submit" disabled={isSubmitting || mutation.isPending || settingsQuery.isLoading || settingsQuery.isError} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">{mutation.isPending ? "Saving…" : "Save bill"}</button></div>
     </form>
+    {reauthOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="reauth-title" className="w-full max-w-md space-y-4 rounded-xl bg-card p-6 shadow-xl"><div><h2 id="reauth-title" className="text-lg font-semibold">Sign in to save this bill</h2><p className="mt-1 text-sm text-muted-foreground">Your form is still filled in. After signing in, we’ll retry the save with the same request key.</p></div><form onSubmit={reauthenticateAndRetry} className="space-y-4"><label className="grid gap-2 text-sm font-medium">Email<input autoFocus required type="email" autoComplete="username" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} className={inputClass} /></label><label className="grid gap-2 text-sm font-medium">Password<input required type="password" autoComplete="current-password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} className={inputClass} /></label>{reauthError && <p role="alert" className="text-sm text-destructive">{reauthError}</p>}<div className="flex justify-end gap-3"><button type="button" onClick={() => setReauthOpen(false)} className="h-10 rounded-lg border px-4 text-sm">Keep editing</button><button type="submit" className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in and retry</button></div></form></section></div>}
   </main>;
 }
 

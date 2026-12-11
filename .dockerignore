@@ -1,0 +1,15 @@
+node_modules
+.npm-cache
+.next
+.git
+.tmp
+tmp
+coverage
+test-results
+playwright-report
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+Online Optical Shop Billing System — Technical Specification (Part 1).pdf

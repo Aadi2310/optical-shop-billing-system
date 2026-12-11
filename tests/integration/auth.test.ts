@@ -20,6 +20,17 @@ afterAll(async () => {
 });
 
 describe("authentication API", () => {
+  it("rejects malformed login requests before checking credentials", async () => {
+    const missingCsrf = new NextRequest("http://localhost/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "x@example.invalid", password: "x" }) });
+    expect((await login(missingCsrf)).status).toBe(403);
+    const wrongType = requestWithJson("auth/login", { email: "x@example.invalid", password: "password" });
+    wrongType.headers.set("content-type", "text/plain");
+    expect((await login(wrongType)).status).toBe(415);
+    const malformed = new NextRequest("http://localhost/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "optical-web" }, body: "{" });
+    expect((await login(malformed)).status).toBe(422);
+    expect((await login(requestWithJson("auth/login", { email: "invalid", password: "short" }))).status).toBe(422);
+  });
+
   it("logs in, reads the current session, and logs out", async () => {
     const user = await createUser();
     const response = await login(requestWithJson("auth/login", { email: user.email, password: TEST_PASSWORD }));
@@ -101,5 +112,19 @@ describe("authentication API", () => {
     request.headers.delete("x-requested-with");
     const response = await changePassword(request);
     expect(response.status).toBe(403);
+  });
+
+  it("validates password changes, rejects a wrong current password and enforces JSON", async () => {
+    const user = await createUser(UserRole.OWNER);
+    const token = (await login(requestWithJson("auth/login", { email: user.email, password: TEST_PASSWORD }, "192.0.2.62"))).cookies.get(SESSION_COOKIE)?.value;
+    const wrongType = requestWithJson("auth/change-password", { currentPassword: TEST_PASSWORD, newPassword: "New_test_password_456" }, "192.0.2.62", token);
+    wrongType.headers.set("content-type", "text/plain");
+    expect((await changePassword(wrongType)).status).toBe(415);
+    const noSession = requestWithJson("auth/change-password", { currentPassword: TEST_PASSWORD, newPassword: "New_test_password_456" });
+    expect((await changePassword(noSession)).status).toBe(401);
+    const malformed = new NextRequest("http://localhost/api/v1/auth/change-password", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "optical-web", Cookie: `${SESSION_COOKIE}=${token}` }, body: "{" });
+    expect((await changePassword(malformed)).status).toBe(422);
+    expect((await changePassword(requestWithJson("auth/change-password", { currentPassword: "wrong-password", newPassword: "New_test_password_456" }, "192.0.2.62", token))).status).toBe(422);
+    expect((await changePassword(requestWithJson("auth/change-password", { currentPassword: TEST_PASSWORD, newPassword: "short" }, "192.0.2.62", token))).status).toBe(422);
   });
 });

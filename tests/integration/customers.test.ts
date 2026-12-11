@@ -26,6 +26,9 @@ describe("customers API", () => {
     await expect(lookup.json()).resolves.toMatchObject({ data: { id: customer.id, bill_count: 0, total_spent: "0.00" } });
     await expect((await getCustomer(await authenticatedRequest(`customers/${customer.id}`, owner), context(customer.id))).json()).resolves.toMatchObject({ data: { id: customer.id, total_spent: "0.00", recent_bills: [], prescriptions: [] } });
     await expect((await getBills(await authenticatedRequest(`customers/${customer.id}/bills`, owner), context(customer.id))).json()).resolves.toMatchObject({ data: [] });
+    expect((await getBills(await authenticatedRequest("customers/not-a-uuid/bills", owner), context("not-a-uuid"))).status).toBe(404);
+    expect((await getBills(await authenticatedRequest(`customers/${customer.id}/bills?page=0`, owner), context(customer.id))).status).toBe(422);
+    expect((await getBills(new NextRequest(`http://localhost/api/v1/customers/${customer.id}/bills`), context(customer.id))).status).toBe(401);
     await expect((await getPrescriptions(await authenticatedRequest(`customers/${customer.id}/prescriptions`, owner), context(customer.id))).json()).resolves.toMatchObject({ data: [] });
   });
 

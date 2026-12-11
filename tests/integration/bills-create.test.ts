@@ -11,7 +11,7 @@ function mobile() { return `9${randomInt(100000000, 1000000000)}`; }
 function payload(name: string, phone = mobile()) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const date = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return { customer_name: name, salutation: "MR", mobile: phone, order_date: `${date.year}-${date.month}-${date.day}`, frame_model: "RB 3447", prescription: { right: { distance: { sph: "-1.25", cyl: "-0.75", axis: 90 }, near: { sph: "", cyl: "", axis: "" } }, left: { distance: { sph: "-1.00", cyl: "-0.50", axis: 85 }, near: { sph: "", cyl: "", axis: "" } } }, lens_type_code: "PG", lens_description: "", items: { frame: "1500.00", glass: "2200.00", others: "0.00", others_description: "" }, advance: { amount: "1000.00", method: "UPI" } };
+  return { customer_name: name, salutation: "MR", mobile: phone, order_date: `${date.year}-${date.month}-${date.day}`, frame_model: "RB 3447", prescription: { right: { distance: { sph: "-1.25", cyl: "-0.75", axis: 90.5 }, near: { sph: "", cyl: "", axis: "" } }, left: { distance: { sph: "-1.00", cyl: "-0.50", axis: 85.25 }, near: { sph: "", cyl: "", axis: "" } } }, lens_type_code: "PG", lens_description: "", items: { frame: "1500.00", glass: "2200.00", others: "0.00", others_description: "" }, advance: { amount: "1000.00", method: "UPI" } };
 }
 async function post(user: Awaited<ReturnType<typeof createUser>>, body: unknown, key = randomUUID()) {
   const request = await authenticatedRequest("bills", user, "POST", body, { "Idempotency-Key": key });
@@ -29,8 +29,8 @@ describe("create bill transaction", () => {
     expect(result).toMatchObject({ customer: { name: input.customer_name, mobile: input.mobile }, total: "3700.00", paid: "1000.00", balance: "2700.00", lens_type: { code: "PG", label: expect.any(String) } });
     expect(result.bill_number).toMatch(/^[A-Z0-9]+\/\d{4}-\d{2}\/\d{5}$/);
     expect(result.items).toHaveLength(3);
-    expect(result.prescription.right.distance).toEqual({ sph: "-1.25", cyl: "-0.75", axis: 90 });
-    expect(result.prescription.left.distance).toEqual({ sph: "-1.00", cyl: "-0.50", axis: 85 });
+    expect(result.prescription.right.distance).toEqual({ sph: "-1.25", cyl: "-0.75", axis: 90.5 });
+    expect(result.prescription.left.distance).toEqual({ sph: "-1.00", cyl: "-0.50", axis: 85.25 });
     const [bill, audit, keyRow] = await Promise.all([
       db.bill.findUniqueOrThrow({ where: { id: result.id }, include: { items: true, payments: true, prescription: true } }),
       db.auditLog.findFirst({ where: { entityType: "BILL", entityId: result.id, action: "CREATE" } }),
@@ -45,7 +45,7 @@ describe("create bill transaction", () => {
     expect(keyRow?.billId).toBe(result.id);
     const detail = await getBill(await authenticatedRequest(`bills/${result.id}`, owner), { params: Promise.resolve({ id: result.id }) });
     expect(detail.status).toBe(200);
-    await expect(detail.json()).resolves.toMatchObject({ data: { id: result.id, bill_number: result.bill_number, prescription: { right: { distance: { sph: "-1.25", cyl: "-0.75", axis: 90 } }, left: { distance: { sph: "-1.00", cyl: "-0.50", axis: 85 } } } } });
+    await expect(detail.json()).resolves.toMatchObject({ data: { id: result.id, bill_number: result.bill_number, prescription: { right: { distance: { sph: "-1.25", cyl: "-0.75", axis: 90.5 } }, left: { distance: { sph: "-1.00", cyl: "-0.50", axis: 85.25 } } } } });
   });
 
   it("serializes duplicate saves and rejects a changed body for the same key", async () => {

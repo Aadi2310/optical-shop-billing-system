@@ -23,7 +23,7 @@ const eyeValue = z.object({
 
 const eye = z.object({ distance: eyeValue, near: eyeValue }).strict();
 const prescriptionSchema = z.object({ right: eye, left: eye }).strict().nullable().optional().transform((value) => value ?? null);
-export const createBillSchema = z.object({
+export const billFieldsSchema = z.object({
   customer_name: customerNameSchema,
   salutation: z.nativeEnum(Salutation).default(Salutation.MR),
   mobile: mobileSchema,
@@ -38,14 +38,32 @@ export const createBillSchema = z.object({
     others: amountSchema,
     others_description: nullableText(60),
   }).strict(),
-  advance: z.object({ amount: amountSchema, method: z.nativeEnum(PaymentMethod).default(PaymentMethod.CASH) }).strict(),
-}).strict().superRefine((bill, context) => {
+}).strict();
+
+const totalCheck = <T extends { items: { frame: string; glass: string; others: string } }>(bill: T, context: z.RefinementCtx) => {
   const total = new Decimal(bill.items.frame).plus(bill.items.glass).plus(bill.items.others);
   if (total.lte(0)) context.addIssue({ code: "custom", path: ["items"], message: "Total must be greater than zero." });
   if (total.gt("9999999.99")) context.addIssue({ code: "custom", path: ["items"], message: "Total exceeds the supported amount." });
+};
+
+export const createBillSchema = billFieldsSchema.extend({
+  advance: z.object({ amount: amountSchema, method: z.nativeEnum(PaymentMethod).default(PaymentMethod.CASH) }).strict(),
+}).strict().superRefine((bill, context) => {
+  totalCheck(bill, context);
+  const total = new Decimal(bill.items.frame).plus(bill.items.glass).plus(bill.items.others);
   if (new Decimal(bill.advance.amount).gt(total)) context.addIssue({ code: "custom", path: ["advance", "amount"], message: "Advance cannot exceed the total." });
 });
 
+export const editBillSchema = billFieldsSchema.extend({
+  revision: z.number().int().min(1),
+  reason: z.string().trim().min(3, "Enter at least 3 characters.").max(200, "Reason cannot exceed 200 characters."),
+}).strict().superRefine(totalCheck);
+
+export const cancelBillSchema = z.object({
+  reason: z.string().trim().min(3, "Enter at least 3 characters.").max(200, "Reason cannot exceed 200 characters."),
+}).strict();
+
 export type CreateBillInput = z.infer<typeof createBillSchema>;
+export type EditBillInput = z.infer<typeof editBillSchema>;
 export type PrescriptionInput = NonNullable<CreateBillInput["prescription"]>;
 
