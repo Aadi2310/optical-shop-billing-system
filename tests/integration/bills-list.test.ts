@@ -30,12 +30,15 @@ describe("bills list API", () => {
   it("searches bills, filters payment and inclusive dates, and paginates for owner and staff", async () => {
     const owner = await createUser(UserRole.OWNER);
     const staff = await createUser(UserRole.STAFF);
-    const paid = await issueBill(owner, "Searchable Optics", "1000.00");
-    await issueBill(staff, "Second Searchable Order", "0.00");
+    const fixture = Array.from({ length: 8 }, () => String.fromCharCode(65 + randomInt(26))).join("");
+    const paidName = `${fixture} Searchable Optics`;
+    const dueName = `${fixture} Second Searchable Order`;
+    const paid = await issueBill(owner, paidName, "1000.00");
+    const dueBill = await issueBill(staff, dueName, "0.00");
     const date = businessDate();
 
-    const byName = await listBills(await authenticatedRequest("bills?q=Searchable%20Optics", owner));
-    await expect(byName.json()).resolves.toMatchObject({ data: [expect.objectContaining({ bill_number: paid.bill_number, customer_name: "Searchable Optics" })], meta: { total_count: 1 } });
+    const byName = await listBills(await authenticatedRequest(`bills?q=${encodeURIComponent(paidName)}`, owner));
+    await expect(byName.json()).resolves.toMatchObject({ data: [expect.objectContaining({ bill_number: paid.bill_number, customer_name: paidName })], meta: { total_count: 1 } });
     const byNumber = await listBills(await authenticatedRequest(`bills?q=${encodeURIComponent(paid.bill_number)}`, staff));
     await expect(byNumber.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id })] });
     const fullyPaid = await listBills(await authenticatedRequest(`bills?payment=PAID&from=${date}&to=${date}`, owner));
