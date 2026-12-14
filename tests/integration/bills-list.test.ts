@@ -41,7 +41,7 @@ describe("bills list API", () => {
     await expect(byName.json()).resolves.toMatchObject({ data: [expect.objectContaining({ bill_number: paid.bill_number, customer_name: paidName })], meta: { total_count: 1 } });
     const byNumber = await listBills(await authenticatedRequest(`bills?q=${encodeURIComponent(paid.bill_number)}`, staff));
     await expect(byNumber.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id })] });
-    const fullyPaid = await listBills(await authenticatedRequest(`bills?payment=PAID&from=${date}&to=${date}`, owner));
+    const fullyPaid = await listBills(await authenticatedRequest(`bills?q=${fixture}&payment=PAID&from=${date}&to=${date}`, owner));
     await expect(fullyPaid.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id, balance: "0.00" })], meta: { total_count: 1 } });
     const due = await listBills(await authenticatedRequest("bills?payment=DUE&status=ACTIVE", owner));
     await expect(due.json()).resolves.toMatchObject({ data: [expect.objectContaining({ customer_name: "Second Searchable Order", balance: "1000.00" })], meta: { total_count: 1 } });
