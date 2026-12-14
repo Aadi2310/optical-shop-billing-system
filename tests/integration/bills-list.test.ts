@@ -45,8 +45,8 @@ describe("bills list API", () => {
     await expect(fullyPaid.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id, balance: "0.00" })], meta: { total_count: 1 } });
     const due = await listBills(await authenticatedRequest(`bills?q=${fixture}&payment=DUE&status=ACTIVE`, owner));
     await expect(due.json()).resolves.toMatchObject({ data: [expect.objectContaining({ customer_name: dueName, balance: "1000.00" })], meta: { total_count: 1 } });
-    const page = await listBills(await authenticatedRequest("bills?page=1&page_size=1&sort=created_desc", owner));
-    await expect(page.json()).resolves.toMatchObject({ meta: { page: 1, page_size: 1, total_count: 2 }, data: [expect.any(Object)] });
+    const page = await listBills(await authenticatedRequest(`bills?q=${fixture}&page=1&page_size=1&sort=created_desc`, owner));
+    await expect(page.json()).resolves.toMatchObject({ meta: { page: 1, page_size: 1, total_count: 2 }, data: [expect.objectContaining({ id: dueBill.id })] });
     const escapedWildcard = await listBills(await authenticatedRequest("bills?q=%25", owner));
     await expect(escapedWildcard.json()).resolves.toMatchObject({ data: [], meta: { total_count: 0 } });
   });
