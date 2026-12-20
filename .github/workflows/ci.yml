@@ -42,6 +42,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
+      - name: Test encrypted backup failure handling
+        run: bash tests/scripts/backup-db.test.sh
       - run: npm run build
       - name: Start production server
         run: nohup npm run start -- --hostname 127.0.0.1 > /tmp/optical-billing-next.log 2>&1 &
