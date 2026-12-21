@@ -37,7 +37,7 @@ The setup generates an age key for this device, stores its private key under `%L
 
 The scheduled task runs `scripts/backup-db.ps1`. It dumps PostgreSQL to a temporary local file with a current-user-only ACL, encrypts the dump with age, atomically publishes the encrypted file, removes temporary plaintext after completion, and prunes encrypted backups older than 29 days. To run it manually, use `./scripts/backup-db.ps1`.
 
-To verify a Windows backup restore, decrypt a `.sql.age` file with the separately saved age identity into a plaintext `.sql` file, then run `psql -v ON_ERROR_STOP=1 -d <disposable-database> -f <decrypted-file>` against a fresh PostgreSQL 16 database. Never restore over the shop database. Check users, shop settings, bills, payments, prescriptions, and audit rows, and record the backup time, restore duration, and row counts. Linux backups made by `scripts/backup-db.sh` use PostgreSQL custom format and can be restored with `pg_restore --clean --if-exists --no-owner`.
+Verify a Windows backup without touching the shop database by running `./scripts/verify-backup-restore.ps1 -BackupFile <path-to-sql.age> -IdentityFile <path-to-age-identity.txt>`. The script decrypts into an ACL-restricted temporary folder, restores into a disposable PostgreSQL 16 container, checks customer, bill, payment, prescription, and audit table counts, then removes the temporary container and plaintext. Keep an offline copy of the private key and record the backup time and restore duration. Linux backups made by `scripts/backup-db.sh` use PostgreSQL custom format and can be restored with `pg_restore --clean --if-exists --no-owner` into a disposable database.
 
 ## Security and operations
 

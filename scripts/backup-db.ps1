@@ -23,17 +23,15 @@ New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
 
 $age = Get-Command age -ErrorAction Stop
 $docker = Get-Command docker -ErrorAction Stop
+$icacls = Get-Command icacls.exe -ErrorAction Stop
 $plainFile = Join-Path $backupDir ('.optical-billing-' + [guid]::NewGuid().ToString('N') + '.sql')
 $encryptedTemp = Join-Path $backupDir ('.optical-billing-' + [guid]::NewGuid().ToString('N') + '.age.tmp')
 $finalFile = Join-Path $backupDir ('optical-billing-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.sql.age')
 
 try {
-    $acl = Get-Acl -LiteralPath $backupDir
-    $acl.SetAccessRuleProtection($true, $false)
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $rule = [Security.AccessControl.FileSystemAccessRule]::new($identity, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
-    $acl.SetAccessRule($rule)
-    Set-Acl -LiteralPath $backupDir -AclObject $acl
+    & $icacls.Source $backupDir '/inheritance:r' '/grant:r' "${identity}:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not restrict backup folder access to the current Windows user.' }
 
     $dumpProcess = Start-Process -FilePath $docker.Source -ArgumentList @('compose', 'exec', '-T', 'db', 'pg_dump', '--username=optical', '--format=plain', '--encoding=UTF8', 'optical_billing') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $plainFile
     if ($dumpProcess.ExitCode -ne 0 -or (Get-Item -LiteralPath $plainFile).Length -eq 0) {

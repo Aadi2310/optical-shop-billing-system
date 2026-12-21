@@ -12,25 +12,20 @@ if (-not (Get-Command age -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command age-keygen -ErrorAction SilentlyContinue)) {
     throw 'Install the official age Windows command-line tools and make sure age and age-keygen are on PATH.'
 }
+$icacls = Get-Command icacls.exe -ErrorAction Stop
 
 $keyDirectory = Join-Path $env:LOCALAPPDATA 'ParighOpticals'
 New-Item -ItemType Directory -Force -Path $keyDirectory | Out-Null
-$keyAcl = Get-Acl -LiteralPath $keyDirectory
-$keyAcl.SetAccessRuleProtection($true, $false)
 $identityName = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$keyRule = [Security.AccessControl.FileSystemAccessRule]::new($identityName, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
-$keyAcl.SetAccessRule($keyRule)
-Set-Acl -LiteralPath $keyDirectory -AclObject $keyAcl
+& $icacls.Source $keyDirectory '/inheritance:r' '/grant:r' "${identityName}:(OI)(CI)F" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not restrict the private-key folder to the current Windows user.' }
 $identityFile = Join-Path $keyDirectory 'age-identity.txt'
 if (-not (Test-Path -LiteralPath $identityFile -PathType Leaf)) {
     & age-keygen -o $identityFile
     if ($LASTEXITCODE -ne 0) { throw 'age-keygen could not create the local private key.' }
 }
-$identityAcl = Get-Acl -LiteralPath $identityFile
-$identityAcl.SetAccessRuleProtection($true, $false)
-$identityFileRule = [Security.AccessControl.FileSystemAccessRule]::new($identityName, 'FullControl', 'Allow')
-$identityAcl.SetAccessRule($identityFileRule)
-Set-Acl -LiteralPath $identityFile -AclObject $identityAcl
+& $icacls.Source $identityFile '/inheritance:r' '/grant:r' "${identityName}:F" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not restrict the private key to the current Windows user.' }
 $recipient = (& age-keygen -y $identityFile | Select-Object -Last 1).Trim()
 if ($LASTEXITCODE -ne 0 -or $recipient -notmatch '^age1[0-9a-z]+$') { throw 'Could not read a valid public recipient from the local age key.' }
 
