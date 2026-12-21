@@ -58,6 +58,20 @@ describe.skipIf(!baseUrl || !email || !password)("application accessibility", ()
     await checkAccessibility(page, "new bill and bill detail");
     const detailResponse = await page.request.get(new URL(`/api/v1/bills/${billId}`, baseUrl).toString());
     const bill = (await detailResponse.json()).data;
+    await page.goto(new URL("/customers", baseUrl).toString());
+    await page.locator("main").waitFor();
+    await page.getByLabel("Month").selectOption(String(new Date().getMonth() + 1));
+    await page.getByLabel("Year").selectOption(String(new Date().getFullYear()));
+    await page.getByLabel("Search customers").fill(bill.customer.name);
+    await page.getByRole("link", { name: bill.customer.name }).waitFor();
+    await checkAccessibility(page, "customers with month/year filters");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSV" }).click();
+    expect((await downloadPromise).suggestedFilename()).toMatch(/^customers-\d{4}-\d{2}\.csv$/);
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await page.getByRole("button", { name: `Permanently delete bill and prescription history for ${bill.customer.name}` }).click();
+    const historyResponse = await page.request.get(new URL(`/api/v1/customers/${bill.customer.id}/bills`, baseUrl).toString());
+    expect((await historyResponse.json()).data).toContainEqual(expect.objectContaining({ id: billId }));
     const dynamicPages = [`/bills/${billId}/edit`, `/bills/${billId}/audit`, `/customers/${bill.customer.id}`, `/print/bills/${billId}`];
     for (const path of dynamicPages) {
       await page.goto(new URL(path, baseUrl).toString());

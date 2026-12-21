@@ -119,5 +119,5 @@ export async function createBill(userId: string, role: "OWNER" | "STAFF", input:
     await tx.idempotencyKey.create({ data: { key: idempotencyKey, userId, requestHash, billId: bill.id } });
     await tx.auditLog.create({ data: { entityType: "BILL", entityId: bill.id, action: "CREATE", userId, afterJson: dto as Prisma.InputJsonValue } });
     return { bill: dto, replay: false };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15000 });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 10000, timeout: 15000 });
 }

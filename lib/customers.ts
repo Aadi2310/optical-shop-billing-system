@@ -28,6 +28,11 @@ export function dateOnly(value: Date) {
   return value.toISOString().slice(0, 10);
 }
 
+export function customerCreatedAtRange(year: number, month: number) {
+  const offset = 330 * 60_000;
+  return { gte: new Date(Date.UTC(year, month - 1, 1) - offset), lt: new Date(Date.UTC(year, month, 1) - offset) };
+}
+
 export function mobileSearchPrefix(value: string) {
   if (!/^[+0-9\s-]+$/.test(value)) return null;
   let normalized = value.replace(/[\s-]/g, "");
