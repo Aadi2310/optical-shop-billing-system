@@ -9,6 +9,8 @@ services:
       TZ: Asia/Kolkata
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U optical -d optical_billing"]
       interval: 5s

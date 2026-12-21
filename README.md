@@ -25,17 +25,19 @@ npm run dev
 
 `npm run lint`, `npm run typecheck`, and `npm test` run static checks and Vitest. `npm run test:coverage` measures backend lines and gates the aggregate `lib/` and API handler groups at 90% and the selected backend overall at 70%. Integration tests require an isolated database whose URL contains `optical_billing_test`; they never run against the shop database. `npm run build` creates the production Next.js build.
 
-## Encrypted nightly backups and restore test
+## Per-device encrypted backups on Windows
 
-Install Docker Compose, `age`, and `age-keygen` on the backup host. Mount durable encrypted backup storage at `BACKUP_DIR`, provide its age recipient key as `BACKUP_AGE_RECIPIENT`, and run `scripts/backup-db.sh` nightly from cron. The script streams a custom-format `pg_dump` from the private database container through age encryption and removes encrypted dumps older than 29 days. Keep the age private key separate from the backup storage and app host.
+Backups stay on the machine running this clone. They are written to the ignored `backups/` folder in the project by default and never enter Git. Install Docker Desktop and the official `age` command line tools on that device, copy `.env.example` to `.env`, and start the app normally. Then open PowerShell in the project directory and run:
 
-Example cron entry (replace the paths and recipient):
-
-```cron
-15 2 * * * cd /srv/optical-billing && BACKUP_DIR=/mnt/encrypted/optical-billing BACKUP_AGE_RECIPIENT=age1... bash scripts/backup-db.sh >> /var/log/optical-billing-backup.log 2>&1
+```powershell
+./scripts/setup-backups.ps1
 ```
 
-At least quarterly, verify a backup on an isolated restore environment: decrypt one `.dump.age` file with the separately stored age private key, restore it into a fresh disposable PostgreSQL 16 database with `pg_restore --clean --if-exists --no-owner`, apply `npx prisma migrate deploy`, and verify the owner, shop settings, bills, payments, prescriptions and audit rows. Never restore over production as a test. Record the backup timestamp, restore duration, and row-count checks.
+The setup generates an age key for this device, stores its private key under `%LOCALAPPDATA%\ParighOpticals\age-identity.txt` with access restricted to the current Windows user, writes the public recipient and local backup folder to `.env`, and registers a daily 2:15 AM task for the current user. Keep a separate offline copy of the private key if you need to restore after this device is lost. A Git clone on another device does not contain this device's backup files or private key; run setup on each device that should keep its own backups.
+
+The scheduled task runs `scripts/backup-db.ps1`. It dumps PostgreSQL to a temporary local file with a current-user-only ACL, encrypts the dump with age, atomically publishes the encrypted file, removes temporary plaintext after completion, and prunes encrypted backups older than 29 days. To run it manually, use `./scripts/backup-db.ps1`.
+
+To verify a Windows backup restore, decrypt a `.sql.age` file with the separately saved age identity into a plaintext `.sql` file, then run `psql -v ON_ERROR_STOP=1 -d <disposable-database> -f <decrypted-file>` against a fresh PostgreSQL 16 database. Never restore over the shop database. Check users, shop settings, bills, payments, prescriptions, and audit rows, and record the backup time, restore duration, and row counts. Linux backups made by `scripts/backup-db.sh` use PostgreSQL custom format and can be restored with `pg_restore --clean --if-exists --no-owner`.
 
 ## Security and operations
 
