@@ -6,11 +6,11 @@ Next.js 15 billing app for a single optical shop, backed by PostgreSQL 16 and Pr
 
 1. Copy `.env.example` to `.env` and set unique values for `POSTGRES_PASSWORD`, `JWT_SECRET` (at least 32 random bytes), `SEED_OWNER_EMAIL`, and `SEED_OWNER_PASSWORD` (at least 12 characters). Do not commit `.env`.
 2. Start the application with `docker compose up --build -d`.
-3. The web container waits for Postgres, runs `prisma migrate deploy`, runs the idempotent first-owner/settings seed, then starts Next.js on port 3000. Visit `http://localhost:${APP_PORT:-3000}`; the database has no published host port. Set `APP_PORT` if port 3000 is already in use.
+3. The web container waits for Postgres, runs `prisma migrate deploy`, runs the idempotent first-owner/settings seed, then starts Next.js on port 3000. Visit `http://localhost:${APP_PORT:-3000}`; PostgreSQL is published only on `127.0.0.1:5432`, not on the network. Set `APP_PORT` if port 3000 is already in use.
 4. Check readiness with `curl http://localhost:${APP_PORT:-3000}/readyz`. The first owner is seeded only when there are no users; later seed runs do not reset accounts or settings.
 5. Sign in as the seeded owner, then open **Users** in the navigation to create staff accounts, reset passwords, or disable access. The `/healthz` endpoint is a public liveness check; `/readyz` also checks the database.
 
-For production, put Caddy or another reverse proxy in front of `web`, terminate TLS there, and publish only the proxy’s HTTPS port. Set `PUBLIC_BASE_URL` to the public HTTPS origin. Keep the Postgres service on the private Compose network.
+For production, put Caddy or another reverse proxy on the host in front of `web`, terminate TLS there, and publish only the proxy’s HTTPS port. Both app and PostgreSQL ports bind to loopback so they are not exposed directly on the LAN. Set `PUBLIC_BASE_URL` to the public HTTPS origin. Keep the Postgres service on the private Compose network.
 
 ## Local development
 
