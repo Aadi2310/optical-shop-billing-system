@@ -34,7 +34,9 @@ export async function GET(request: NextRequest) {
     if (status !== "ALL") conditions.push(Prisma.sql`b.status = ${status}::bill_status`);
     if (q) {
       const prefix = mobileSearchPrefix(q);
-      conditions.push(Prisma.sql`(strpos(lower(b.customer_name), lower(${q})) > 0 OR strpos(lower(b.bill_number), lower(${q})) > 0${prefix ? Prisma.sql` OR b.customer_mobile LIKE ${`${prefix}%`}` : Prisma.empty})`);
+      const literal = q.replace(/[\\%_]/g, "\\$&");
+      const pattern = `%${literal}%`;
+      conditions.push(Prisma.sql`(b.customer_name ILIKE ${pattern} OR b.bill_number ILIKE ${pattern}${prefix ? Prisma.sql` OR b.customer_mobile::text ILIKE ${`%${prefix}%`}` : Prisma.empty})`);
     }
     const paidSum = Prisma.sql`COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.bill_id = b.id AND p.voided_at IS NULL), 0)`;
     if (payment === "DUE") conditions.push(Prisma.sql`b.total_amount > ${paidSum}`);

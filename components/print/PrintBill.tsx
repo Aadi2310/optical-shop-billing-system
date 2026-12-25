@@ -55,7 +55,7 @@ export function PrintBill({ bill, autoPrint = false, scale }: { bill: BillDTO; a
 
       <div className="receipt-items" role="table" aria-label="Bill particulars and amount">
         <div className="receipt-items-heading" role="rowgroup"><div className="receipt-items-header-row" role="row"><span role="columnheader">P a r t i c u l a r s</span><span role="columnheader">Amount (Rs.)</span></div></div>
-        <div className="receipt-items-body" role="rowgroup"><div className="receipt-items-content-row" role="row"><div className="receipt-item-labels" role="cell">{bill.items.map((item) => <div className="receipt-item" key={item.code}><span className="receipt-bullet" aria-hidden="true" />{item.label}{item.description ? ` ${item.description}` : ""}</div>)}</div><div className="receipt-amount-space" role="cell" /></div></div>
+        <div className="receipt-items-body" role="rowgroup">{bill.items.map((item) => <div className="receipt-items-content-row" role="row" key={item.code}><div className="receipt-item" role="cell"><span className="receipt-bullet" aria-hidden="true" />{item.label}{item.description ? ` ${item.description}` : ""}</div><div className="receipt-item-amount" role="cell">{formatMoney(item.amount)}</div></div>)}</div>
         <div className="receipt-total-row"><span>Total</span><strong>{formatMoney(bill.total)}</strong></div>
         <div className="receipt-total-row"><span>Advance</span><strong>{formatMoney(bill.paid)}</strong></div>
         <div className="receipt-total-row"><span>Balance</span><strong>{formatMoney(bill.balance)}</strong></div>

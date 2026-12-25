@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatMoney } from "@/lib/money";
 
 type BillRow = { id: string; bill_number: string; customer_name: string; customer_mobile: string; order_date: string; total: string; paid: string; balance: string; status: "ACTIVE" | "CANCELLED" };
@@ -22,6 +22,14 @@ export default function BillsPage() {
   const [draft, setDraft] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const q = draft.q.trim();
+      setFilters((current) => current.q === q ? current : { ...current, q });
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [draft.q]);
   const bills = useQuery({ queryKey: ["bills", filters, page], queryFn: () => loadBills(filters, page) });
   function update<K extends keyof Filters>(key: K, value: Filters[K]) { setDraft((current) => ({ ...current, [key]: value })); }
   function apply(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); setPage(1); setFilters({ ...draft, q: draft.q.trim() }); }
@@ -32,7 +40,7 @@ export default function BillsPage() {
     <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-lg font-semibold">Bills</h1><p className="text-sm text-muted-foreground">Search orders, payments and customer details.</p></div><Link href="/bills/new" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Create bill</Link></div>
     <section className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <form onSubmit={apply} className="grid gap-4 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field id="bills-query" label="Search"><div className="relative"><SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="bills-query" value={draft.q} onChange={(event) => update("q", event.target.value)} placeholder="Customer, mobile or bill number" className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm" /></div></Field>
+        <Field id="bills-query" label="Search"><div className="relative"><SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="bills-query" value={draft.q} maxLength={80} onChange={(event) => update("q", event.target.value)} placeholder="Customer, mobile or bill number" className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm" /></div></Field>
         <Field id="bills-from" label="From date"><input id="bills-from" type="date" value={draft.from} onChange={(event) => update("from", event.target.value)} className={inputClass} /></Field>
         <Field id="bills-to" label="To date"><input id="bills-to" type="date" value={draft.to} onChange={(event) => update("to", event.target.value)} className={inputClass} /></Field>
         <Field id="bills-status" label="Bill status"><select id="bills-status" value={draft.status} onChange={(event) => update("status", event.target.value)} className={inputClass}><option value="ALL">All bills</option><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option></select></Field>

@@ -23,7 +23,7 @@ async function issueBill(user: Awaited<ReturnType<typeof createUser>>, name: str
   }, { "Idempotency-Key": randomUUID() });
   const response = await createBill(request);
   expect(response.status).toBe(201);
-  return (await response.json()).data as { id: string; bill_number: string };
+  return (await response.json()).data as { id: string; bill_number: string; customer: { mobile: string } };
 }
 
 describe("bills list API", () => {
@@ -41,6 +41,10 @@ describe("bills list API", () => {
     await expect(byName.json()).resolves.toMatchObject({ data: [expect.objectContaining({ bill_number: paid.bill_number, customer_name: paidName })], meta: { total_count: 1 } });
     const byNumber = await listBills(await authenticatedRequest(`bills?q=${encodeURIComponent(paid.bill_number)}`, staff));
     await expect(byNumber.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id })] });
+    const byPartialMobile = await listBills(await authenticatedRequest(`bills?q=${paid.customer.mobile.slice(-6)}`, owner));
+    await expect(byPartialMobile.json()).resolves.toMatchObject({ data: expect.arrayContaining([expect.objectContaining({ id: paid.id })]) });
+    const byMixedCaseName = await listBills(await authenticatedRequest(`bills?q=${encodeURIComponent(paidName.toLowerCase())}`, owner));
+    await expect(byMixedCaseName.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id })] });
     const fullyPaid = await listBills(await authenticatedRequest(`bills?q=${fixture}&payment=PAID&from=${date}&to=${date}`, owner));
     await expect(fullyPaid.json()).resolves.toMatchObject({ data: [expect.objectContaining({ id: paid.id, balance: "0.00" })], meta: { total_count: 1 } });
     const due = await listBills(await authenticatedRequest(`bills?q=${fixture}&payment=DUE&status=ACTIVE`, owner));
