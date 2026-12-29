@@ -1,4 +1,4 @@
-# Parigh Opticals Billing
+# Billing System
 
 Next.js 15 billing app for a single optical shop, backed by PostgreSQL 16 and Prisma. Production runtime targets Node.js 22 and Asia/Kolkata business dates.
 
